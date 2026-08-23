@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EINSTENIC FINDER — Multi-Provider Edge Scanner</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+:root{--bg:#0a0f0d;--bg2:#111a16;--bg3:#182420;--card:#14201b;--card-hover:#1a2b25;--border:#1e3a30;--border-light:#2a4d40;--fg:#e8f0ec;--fg-dim:#8fa89b;--muted:#5a7a6c;--accent:#00e676;--accent-dim:rgba(0,230,118,.15);--accent-glow:rgba(0,230,118,.3);--gold:#ffd740;--gold-dim:rgba(255,215,64,.15);--red:#ff5252;--red-dim:rgba(255,82,82,.12);--orange:#ff9100;--cyan:#00e5ff;--radius:12px;--radius-sm:8px}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--fg);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;top:-30%;left:-10%;width:60%;height:60%;background:radial-gradient(ellipse,rgba(0,230,118,.04) 0%,transparent 70%);pointer-events:none;z-index:0}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--border-light);border-radius:3px}
+.header{position:sticky;top:0;z-index:100;background:rgba(10,15,13,.92);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:0 2rem}
+.header-inner{max-width:1540px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;height:58px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.15rem;letter-spacing:-.5px;cursor:pointer}
+.logo-icon{width:32px;height:32px;background:linear-gradient(135deg,var(--accent),#00c853);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:.85rem;color:var(--bg);font-weight:700}
+.logo span{color:var(--accent)}
+.hc{display:flex;align-items:center;gap:1.2rem}
+.hr{display:flex;align-items:center;gap:1rem}
+.live-dot{width:7px;height:7px;background:var(--muted);border-radius:50%;transition:background .3s}
+.live-dot.on{background:var(--red);animation:pulse 1.5s ease infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,82,82,.5)}50%{box-shadow:0 0 0 5px rgba(255,82,82,0)}}
+.live-lbl{font-size:.68rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.8px}
+.live-lbl.on{color:var(--red)}
+.hs{display:flex;flex-direction:column;align-items:center;gap:0}
+.hs-l{color:var(--muted);font-size:.6rem;text-transform:uppercase;letter-spacing:.8px}
+.hs-v{font-family:'JetBrains Mono',monospace;font-weight:600;color:var(--fg);font-size:.82rem}
+.port-btn{background:var(--gold-dim);border:1px solid rgba(255,215,64,.3);color:var(--gold);padding:6px 14px;border-radius:var(--radius-sm);font-family:inherit;font-weight:600;font-size:.78rem;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:6px}
+.port-btn:hover{background:rgba(255,215,64,.25);transform:translateY(-1px)}
+.port-badge{background:var(--gold);color:var(--bg);font-size:.6rem;font-weight:700;padding:1px 5px;border-radius:8px;font-family:'JetBrains Mono',monospace}
+.port-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:150;opacity:0;pointer-events:none;transition:opacity .3s}
+.port-overlay.open{opacity:1;pointer-events:all}
+.port-sidebar{position:fixed;top:0;right:-480px;width:460px;max-width:92vw;height:100vh;background:var(--bg2);border-left:1px solid var(--border);z-index:151;transition:right .35s cubic-bezier(.4,0,.2,1);display:flex;flex-direction:column}
+.port-sidebar.open{right:0}
+.port-hdr{padding:1.1rem 1.4rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.port-hdr h2{font-size:1.05rem;font-weight:700;display:flex;align-items:center;gap:8px}
+.port-hdr h2 i{color:var(--gold)}
+.port-cls{background:none;border:none;color:var(--muted);font-size:1.1rem;cursor:pointer;padding:4px}
+.port-cls:hover{color:var(--fg)}
+.port-body{flex:1;overflow-y:auto;padding:1.1rem 1.4rem}
+.pt{background:linear-gradient(135deg,rgba(255,215,64,.1),rgba(255,215,64,.03));border:1px solid rgba(255,215,64,.2);border-radius:var(--radius);padding:1.1rem;margin-bottom:1rem;text-align:center}
+.pt-l{font-size:.68rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--gold);margin-bottom:5px}
+.pt-v{font-family:'JetBrains Mono',monospace;font-size:1.8rem;font-weight:700;color:var(--gold)}
+.pt-s{font-size:.72rem;color:var(--fg-dim);margin-top:3px}
+.pg{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;margin-bottom:1rem}
+.ps{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-sm);padding:.8rem}
+.ps-l{font-size:.62rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:3px}
+.ps-v{font-family:'JetBrains Mono',monospace;font-size:1.05rem;font-weight:700}
+.ps-s{font-size:.66rem;color:var(--fg-dim);margin-top:2px}
+.pbi-t{font-size:.72rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:.6rem;display:flex;align-items:center;gap:5px}
+.pbi{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-sm);padding:.7rem .9rem;margin-bottom:.5rem}
+.pbi-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px}
+.pbi-pick{font-size:.8rem;font-weight:600;flex:1;padding-right:8px}
+.pbi-odds{font-family:'JetBrains Mono',monospace;font-size:.82rem;font-weight:700;color:var(--gold);white-space:nowrap}
+.pbi-match{font-size:.68rem;color:var(--muted);margin-bottom:6px}
+.pbi-r{display:flex;justify-content:space-between;font-size:.72rem;padding:2px 0;border-bottom:1px solid rgba(30,58,48,.4)}
+.pbi-r:last-child{border:none}
+.pbi-l{color:var(--fg-dim)}
+.pbi-v{font-family:'JetBrains Mono',monospace;font-weight:600}
+.pbi-profit{color:var(--accent)}
+.bd-bar{width:100%;height:26px;background:var(--bg);border-radius:5px;overflow:hidden;display:flex;margin-top:.7rem;border:1px solid var(--border)}
+.bd-seg{height:100%;display:flex;align-items:center;justify-content:center;font-size:.58rem;font-weight:600;color:var(--bg);transition:width .6s ease;min-width:0;overflow:hidden;white-space:nowrap;padding:0 3px}
+.port-empty{text-align:center;padding:2rem 1rem;color:var(--muted);font-size:.8rem}
+.port-empty i{font-size:2rem;margin-bottom:.5rem;opacity:.3;display:block}
+.main{max-width:1540px;margin:0 auto;padding:1.2rem 2rem 4rem;position:relative;z-index:1}
+.sp{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:1.2rem;margin-bottom:.8rem;position:relative;overflow:hidden}
+.sp::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:0;transition:opacity .3s}
+.sp.scanning::before{opacity:1;animation:sl 2s ease-in-out infinite}
+@keyframes sl{0%,100%{opacity:.3}50%{opacity:1}}
+.sp-top{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap;margin-bottom:.8rem}
+.sp-title{font-size:1rem;font-weight:600;display:flex;align-items:center;gap:7px}
+.sp-title i{color:var(--accent)}
+.sf{display:flex;gap:4px;flex-wrap:wrap}
+.sb{background:var(--bg3);border:1px solid var(--border);color:var(--fg-dim);padding:4px 10px;border-radius:16px;font-family:inherit;font-size:.72rem;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:4px}
+.sb:hover{border-color:var(--border-light);color:var(--fg)}
+.sb.active{background:var(--accent-dim);border-color:var(--accent);color:var(--accent)}
+.sp-bot{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}
+.cg{display:flex;align-items:center;gap:6px;font-size:.78rem;color:var(--fg-dim)}
+.cg label{white-space:nowrap}
+.rs{-webkit-appearance:none;width:100px;height:4px;background:var(--border);border-radius:2px;outline:none}
+.rs::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;background:var(--accent);border-radius:50%;cursor:pointer;box-shadow:0 0 6px var(--accent-glow)}
+.rv{font-family:'JetBrains Mono',monospace;color:var(--accent);font-weight:600;min-width:24px;font-size:.78rem}
+.ti{background:var(--bg3);border:1px solid var(--border);color:var(--fg);padding:6px 10px;border-radius:var(--radius-sm);font-family:'JetBrains Mono',monospace;font-size:.8rem;width:140px;outline:none;transition:border-color .2s}
+.ti:focus{border-color:var(--accent)}
+.ti-sm{width:70px}
+.ti-xs{width:55px}
+.sel{background:var(--bg3);border:1px solid var(--border);color:var(--fg-dim);padding:6px 8px;border-radius:var(--radius-sm);font-family:inherit;font-size:.75rem;outline:none;cursor:pointer}
+.scan-btn{background:linear-gradient(135deg,var(--accent),#00c853);color:var(--bg);border:none;padding:8px 22px;border-radius:var(--radius-sm);font-family:inherit;font-weight:700;font-size:.85rem;cursor:pointer;transition:all .25s;display:flex;align-items:center;gap:7px;margin-left:auto}
+.scan-btn:hover{transform:translateY(-1px);box-shadow:0 4px 20px var(--accent-glow)}
+.scan-btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+.mode-toggle{display:flex;border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden}
+.mode-btn{background:var(--bg3);border:none;color:var(--fg-dim);padding:6px 14px;font-family:inherit;font-size:.75rem;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:5px}
+.mode-btn.active{background:var(--accent-dim);color:var(--accent)}
+.mode-btn:first-child{border-right:1px solid var(--border)}
+.keys-panel{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:1rem 1.2rem;margin-bottom:.8rem}
+.keys-title{font-size:.72rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:.7rem;display:flex;align-items:center;gap:6px}
+.keys-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.7rem}
+.kp{display:flex;flex-direction:column;gap:4px}
+.kp-lbl{font-size:.68rem;color:var(--fg-dim);display:flex;align-items:center;gap:5px}
+.kp-lbl .prio{background:var(--accent-dim);color:var(--accent);font-size:.55rem;font-weight:700;padding:1px 6px;border-radius:8px;text-transform:uppercase}
+.kp-lbl .prio.p2{background:var(--gold-dim);color:var(--gold)}
+.kp-lbl .prio.p3{background:rgba(0,229,255,.12);color:var(--cyan)}
+.key-i{background:var(--bg3);border:1px solid var(--border);color:var(--fg);padding:7px 12px;border-radius:var(--radius-sm);font-family:'JetBrains Mono',monospace;font-size:.76rem;outline:none;transition:border-color .2s;width:100%}
+.key-i:focus{border-color:var(--accent)}
+.key-i::placeholder{color:var(--muted)}
+.kp-hint{font-size:.62rem;color:var(--muted)}
+.kp-hint a{color:var(--gold);text-decoration:underline}
+.keys-actions{display:flex;gap:.6rem;margin-top:.7rem;align-items:center;flex-wrap:wrap}
+.key-s{background:var(--accent-dim);border:1px solid var(--accent);color:var(--accent);padding:7px 16px;border-radius:var(--radius-sm);font-family:inherit;font-weight:600;font-size:.8rem;cursor:pointer;transition:all .2s;white-space:nowrap}
+.key-s:hover{background:var(--accent);color:var(--bg)}
+.key-h{font-size:.66rem;color:var(--muted)}
+.api-bar{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin-bottom:.8rem;padding:.55rem .9rem;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);font-size:.7rem}
+.api-c{display:flex;align-items:center;gap:4px;padding:2px 8px;border-radius:10px;border:1px solid var(--border);color:var(--fg-dim)}
+.api-c .dot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.dot.g{background:var(--accent)}.dot.y{background:var(--gold)}.dot.r{background:var(--red)}.dot.gr{background:var(--muted)}.dot.c{background:var(--cyan)}
+.api-c .nm{font-weight:600;color:var(--fg)}
+.api-bar .ts{margin-left:auto;color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:.68rem}
+.sr{display:grid;grid-template-columns:repeat(5,1fr);gap:.7rem;margin-bottom:.8rem}
+.sc{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:.9rem;position:relative;overflow:hidden}
+.sc::after{content:'';position:absolute;top:0;right:0;width:45px;height:45px;border-radius:0 0 0 45px;opacity:.06}
+.sc.green::after{background:var(--accent)}.sc.gold::after{background:var(--gold)}.sc.cyan::after{background:var(--cyan)}.sc.red::after{background:var(--red)}.sc.white::after{background:var(--fg)}
+.sl2{font-size:.62rem;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin-bottom:2px}
+.sv2{font-family:'JetBrains Mono',monospace;font-size:1.2rem;font-weight:700;line-height:1.2}
+.ss2{font-size:.66rem;color:var(--fg-dim);margin-top:1px}
+.rr{display:flex;align-items:center;justify-content:space-between;margin-bottom:.7rem}
+.rtl{font-size:.92rem;font-weight:600;color:var(--fg-dim)}
+.rtc{font-family:'JetBrains Mono',monospace;font-size:.78rem;color:var(--accent);margin-left:6px}
+.arl{display:flex;align-items:center;justify-content:space-between;margin-bottom:.7rem}
+.arl-info{font-size:.78rem;color:var(--gold);display:flex;align-items:center;gap:5px}
+.asl2{font-size:.74rem;color:var(--fg-dim);display:flex;align-items:center;gap:7px}
+.tgl{position:relative;width:36px;height:18px;background:var(--border);border-radius:9px;cursor:pointer;transition:background .2s;border:none;outline:none;flex-shrink:0}
+.tgl.on{background:var(--accent)}
+.tgl::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;background:var(--fg);border-radius:50%;transition:transform .2s}
+.tgl.on::after{transform:translateX(18px)}
+.rb{background:var(--bg3);border:1px solid var(--border);color:var(--fg-dim);padding:5px 12px;border-radius:var(--radius-sm);font-family:inherit;font-size:.74rem;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:5px}
+.rb:hover{border-color:var(--accent);color:var(--accent)}
+.rb.spinning i{animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.bl{display:flex;flex-direction:column;gap:.65rem}
+.bc{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;transition:all .3s;animation:fu .4s ease both}
+.bc:hover{border-color:var(--border-light);background:var(--card-hover);transform:translateY(-1px);box-shadow:0 8px 30px rgba(0,0,0,.3)}
+@keyframes fu{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.bc-top{display:grid;grid-template-columns:160px 1fr 95px 95px 70px 75px;align-items:center;padding:.8rem 1rem;gap:.6rem}
+.bsp{display:flex;align-items:center;gap:6px}
+.sic{width:30px;height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:.75rem;flex-shrink:0}
+.sic.soccer{background:rgba(76,175,80,.15);color:#4caf50}.sic.basketball{background:rgba(255,152,0,.15);color:#ff9800}.sic.tennis{background:rgba(0,229,255,.15);color:#00e5ff}.sic.hockey{background:rgba(100,181,246,.15);color:#64b5f6}.sic.mma{background:rgba(255,82,82,.15);color:#ff5252}.sic.baseball{background:rgba(255,215,64,.15);color:#ffd740}.sic.cricket{background:rgba(171,71,188,.15);color:#ab47bc}.sic.golf{background:rgba(0,230,118,.15);color:#00e676}.sic.boxing{background:rgba(239,83,80,.15);color:#ef5350}.sic.rugby{background:rgba(255,167,38,.15);color:#ffa726}.sic.american_football{background:rgba(76,175,80,.15);color:#66bb6a}
+.snm{font-size:.62rem;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.slg{font-size:.72rem;color:var(--fg-dim);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100px}
+.btm{font-size:.85rem;font-weight:600;margin-bottom:1px;line-height:1.3}
+.bpk{font-size:.72rem;color:var(--accent);display:flex;align-items:center;gap:4px}
+.bpk i{font-size:.5rem}
+.oc{text-align:center}
+.od-v{font-family:'JetBrains Mono',monospace;font-size:1.15rem;font-weight:700;color:var(--gold)}
+.od-a{font-family:'JetBrains Mono',monospace;font-size:.62rem;color:var(--muted);margin-top:1px}
+.od-bk{font-size:.58rem;color:var(--muted);margin-top:1px;opacity:.7;max-width:85px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0 auto}
+.ec{text-align:center}
+.ev-v{font-family:'JetBrains Mono',monospace;font-size:.95rem;font-weight:700}
+.ev-v.pos{color:var(--accent)}.ev-v.neg{color:var(--red)}
+.ev-l{font-size:.58rem;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-top:1px}
+.rc2{text-align:center}
+.rbg{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:10px;font-size:.62rem;font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.risk-low{background:rgba(0,230,118,.12);color:#00e676}.risk-medium{background:rgba(255,215,64,.12);color:#ffd740}.risk-high{background:rgba(255,145,0,.12);color:#ff9100}
+.edg-c{text-align:center}
+.edg-v{font-family:'JetBrains Mono',monospace;font-size:.85rem;font-weight:700;color:var(--cyan)}
+.edg-l{font-size:.58rem;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-top:1px}
+.bc-analysis{display:grid;grid-template-rows:0fr;border-top:1px solid var(--border);transition:grid-template-rows .4s ease}
+.bc.expanded .bc-analysis{grid-template-rows:1fr}
+.bc-analysis-inner{overflow:hidden}
+.bc-analysis-inner>div{padding:1rem}
+.ag{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem}
+.abt2{font-size:.64rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:6px;display:flex;align-items:center;gap:5px}
+.abt2 i{font-size:.64rem}
+.mr{display:flex;justify-content:space-between;align-items:center;padding:3px 0;font-size:.75rem;border-bottom:1px solid rgba(30,58,48,.4)}
+.mr:last-child{border:none}
+.ml{color:var(--fg-dim)}.mv{font-family:'JetBrains Mono',monospace;font-weight:600;font-size:.75rem}
+.rtx{font-size:.75rem;color:var(--fg-dim);line-height:1.6}.rtx strong{color:var(--fg)}
+.kb{width:100%;height:4px;background:var(--bg);border-radius:2px;margin-top:4px;overflow:hidden}
+.kf{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--accent),#00c853);transition:width .6s ease}
+.pbg2{margin-top:4px}
+.pbr2{display:flex;align-items:center;gap:6px;margin-bottom:4px;font-size:.68rem}
+.pbl2{min-width:70px;color:var(--fg-dim)}
+.pbt2{flex:1;height:6px;background:var(--bg);border-radius:3px;overflow:hidden}
+.pbf2{height:100%;border-radius:3px;transition:width .6s ease}
+.pbf2.imp{background:var(--orange)}.pbf2.est{background:var(--accent)}
+.pbv2{font-family:'JetBrains Mono',monospace;min-width:35px;text-align:right;font-weight:600;font-size:.68rem}
+.bc-exp{border-top:1px solid var(--border);padding:5px 1rem;text-align:center;cursor:pointer;color:var(--muted);font-size:.68rem;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:4px}
+.bc-exp:hover{color:var(--fg-dim);background:rgba(0,230,118,.03)}
+.bc-exp i{transition:transform .3s}.bc.expanded .bc-exp i{transform:rotate(180deg)}
+.arb-card{border-color:rgba(255,215,64,.3)!important}
+.arb-card:hover{border-color:rgba(255,215,64,.5)!important}
+.arb-badge{background:var(--gold-dim);color:var(--gold);font-size:.6rem;font-weight:700;padding:1px 6px;border-radius:8px;text-transform:uppercase;letter-spacing:.5px}
+.src-badge{font-size:.56rem;padding:1px 6px;border-radius:8px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;margin-left:5px}
+.src-ff{background:rgba(0,229,255,.12);color:var(--cyan)}
+.src-oa{background:var(--accent-dim);color:var(--accent)}
+.src-op{background:var(--gold-dim);color:var(--gold)}
+.lo{display:none;position:fixed;inset:0;background:rgba(10,15,13,.92);z-index:200;flex-direction:column;align-items:center;justify-content:center;gap:1.2rem}
+.lo.active{display:flex}
+.spinner{width:48px;height:48px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:sp .8s linear infinite}
+.lt{font-size:.85rem;color:var(--fg-dim)}
+.ls{display:flex;flex-direction:column;gap:4px;font-size:.72rem;color:var(--muted);font-family:'JetBrains Mono',monospace;max-width:420px;text-align:left}
+.ls .done{color:var(--accent)}.ls .act{color:var(--gold)}.ls .err{color:var(--red)}
+.es{text-align:center;padding:3rem 2rem;color:var(--muted)}
+.es i{font-size:2.5rem;margin-bottom:.7rem;opacity:.3;display:block}.es p{font-size:.82rem;line-height:1.6}
+.disc{margin-top:1.2rem;padding:.8rem 1rem;background:var(--red-dim);border:1px solid rgba(255,82,82,.2);border-radius:var(--radius-sm);font-size:.68rem;color:rgba(255,82,82,.8);line-height:1.5;display:flex;gap:8px;align-items:flex-start}
+.disc i{margin-top:1px;flex-shrink:0}
+.tc{position:fixed;top:68px;right:2rem;z-index:300;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.toast{background:var(--card);border:1px solid var(--border-light);border-radius:var(--radius-sm);padding:9px 14px;font-size:.78rem;color:var(--fg);box-shadow:0 8px 30px rgba(0,0,0,.4);animation:si .3s ease,fo .3s ease 2.7s forwards;display:flex;align-items:center;gap:6px;pointer-events:auto;max-width:360px}
+@keyframes si{from{transform:translateX(100%);opacity:0}}@keyframes fo{to{opacity:0;transform:translateX(40px)}}
+.eb{background:var(--red-dim);border:1px solid rgba(255,82,82,.25);border-radius:var(--radius-sm);padding:.7rem .9rem;margin-bottom:.8rem;font-size:.74rem;color:rgba(255,82,82,.9);display:none;gap:7px;align-items:flex-start;line-height:1.5}
+.eb.show{display:flex}
+.eb i{margin-top:1px;flex-shrink:0}
+.camo-note{font-size:.68rem;color:var(--cyan);font-style:italic;margin-top:2px}
+@media(max-width:1100px){.bc-top{grid-template-columns:140px 1fr 80px 80px 60px;gap:.4rem;padding:.7rem .8rem}.edg-c{display:none}.ag{grid-template-columns:1fr 1fr}.sr{grid-template-columns:repeat(3,1fr)}.keys-grid{grid-template-columns:1fr}}
+@media(max-width:768px){.header{padding:0 1rem}.hc{display:none}.hr{gap:.6rem}.main{padding:1rem}.bc-top{grid-template-columns:1fr;gap:.3rem}.oc,.ec,.rc2,.edg-c{text-align:left}.ag{grid-template-columns:1fr}.sr{grid-template-columns:1fr 1fr}.sp-top{flex-direction:column;align-items:flex-start}.sp-bot{flex-direction:column;align-items:stretch}.scan-btn{margin-left:0;justify-content:center}.api-bar{font-size:.64rem}.pg{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+
+<header class="header"><div class="header-inner">
+  <div class="logo" onclick="togglePort()"><div class="logo-icon"><i class="fas fa-atom"></i></div>EINSTENIC <span>FINDER</span></div>
+  <div class="hc">
+    <div style="display:flex;align-items:center;gap:4px"><div class="live-dot" id="lDot"></div><span class="live-lbl" id="lLbl">Standby</span></div>
+    <div class="hs"><span class="hs-l">Scanned</span><span class="hs-v" id="hS">0</span></div>
+    <div class="hs"><span class="hs-l">Edges</span><span class="hs-v" id="hE">0</span></div>
+    <div class="hs"><span class="hs-l">Avg EV</span><span class="hs-v" id="hA">0%</span></div>
+    <div class="hs"><span class="hs-l">Source</span><span class="hs-v" id="hSrc">--</span></div>
+  </div>
+  <div class="hr">
+    <button class="port-btn" onclick="togglePort()" aria-label="Portfolio"><i class="fas fa-wallet"></i><span>Portfolio</span><span class="port-badge" id="pBdg">0</span></button>
+  </div>
+</div></header>
+
+<div class="port-overlay" id="pOv" onclick="togglePort()"></div>
+<aside class="port-sidebar" id="pSb" aria-label="Portfolio"><div class="port-hdr"><h2><i class="fas fa-wallet"></i> Profit Portfolio (UGX)</h2><button class="port-cls" onclick="togglePort()" aria-label="Close"><i class="fas fa-xmark"></i></button></div><div class="port-body" id="pBd"><div class="port-empty"><i class="fas fa-wallet"></i>Run a scan to see potential profit.</div></div></aside>
+
+<main class="main">
+
+<section class="sp" id="sPanel">
+  <div class="sp-top">
+    <div class="sp-title"><i class="fas fa-atom"></i> Einstenic Multi-Provider Scanner</div>
+    <div class="sf" id="sFilters">
+      <button class="sb active" data-sport="all"><i class="fas fa-globe"></i> All</button>
+      <button class="sb" data-sport="soccer"><i class="fas fa-futbol"></i> Soccer</button>
+      <button class="sb" data-sport="basketball"><i class="fas fa-basketball"></i> Basketball</button>
+      <button class="sb" data-sport="tennis"><i class="fas fa-table-tennis-paddle-ball"></i> Tennis</button>
+      <button class="sb" data-sport="hockey"><i class="fas fa-hockey-puck"></i> Hockey</button>
+      <button class="sb" data-sport="mma"><i class="fas fa-hand-fist"></i> MMA</button>
+      <button class="sb" data-sport="baseball"><i class="fas fa-baseball"></i> Baseball</button>
+      <button class="sb" data-sport="cricket"><i class="fas fa-baseball-bat-ball"></i> Cricket</button>
+      <button class="sb" data-sport="boxing"><i class="fas fa-mitten"></i> Boxing</button>
+      <button class="sb" data-sport="rugby"><i class="fas fa-football"></i> Rugby</button>
+      <button class="sb" data-sport="american_football"><i class="fas fa-football"></i> NFL</button>
+    </div>
+  </div>
+  <div class="sp-bot">
+    <div class="cg"><label>Mode:</label>
+      <div class="mode-toggle" id="modeToggle">
+        <button class="mode-btn active" data-mode="ev"><i class="fas fa-chart-line"></i> +EV Betting</button>
+        <button class="mode-btn" data-mode="arb"><i class="fas fa-scale-balanced"></i> Arbitrage</button>
+      </div>
+    </div>
+    <div class="cg"><label>Risk:</label><input type="range" class="rs" id="rSlider" min="1" max="3" value="2" aria-label="Risk"><span class="rv" id="rVal">Med</span></div>
+    <div class="cg"><label>Bankroll (UGX):</label><input type="number" class="ti" id="bInput" value="1000000" min="10000" step="50000" aria-label="Bankroll"></div>
+    <div class="cg"><label>Min Edge%:</label><input type="number" class="ti ti-sm" id="meInput" value="2" min="0" max="50" step=".5" aria-label="Min edge"></div>
+    <div class="cg"><label>Kelly:</label><select class="sel" id="kSel" aria-label="Kelly fraction"><option value="0.25">Quarter (0.25)</option><option value="0.5">Half (0.5)</option><option value="custom">Custom</option></select><input type="number" class="ti ti-xs" id="kCustom" value="0.25" min="0.01" max="1" step="0.05" style="display:none" aria-label="Custom Kelly"></div>
+    <div class="cg"><label>Camo:</label><button class="tgl" id="camoTgl" aria-label="Camouflage mode"></button><select class="sel" id="camoSel" aria-label="Rounding"><option value="500">500 UGX</option><option value="1000">1,000 UGX</option><option value="5000">5,000 UGX</option></select></div>
+    <button class="scan-btn" id="scanBtn"><i class="fas fa-magnifying-glass-chart"></i> Scan Live Odds</button>
+  </div>
+</section>
+
+<!-- ============ MULTI-PROVIDER KEY PANEL ============ -->
+<section class="keys-panel">
+  <div class="keys-title"><i class="fas fa-key"></i> Data Providers — Failover Chain</div>
+  <div class="keys-grid">
+    <div class="kp">
+      <div class="kp-lbl"><span class="prio">Priority 1</span> FieldFunded <span style="color:var(--muted)">(10,000 req/mo)</span></div>
+      <input type="text" class="key-i" id="keyFF" placeholder="RapidAPI key for FieldFunded..." aria-label="FieldFunded key">
+      <div class="kp-hint">Free at <a href="https://rapidapi.com" target="_blank">rapidapi.com</a> → FieldFunded Sports API → Free plan</div>
+    </div>
+    <div class="kp">
+      <div class="kp-lbl"><span class="prio p2">Priority 2</span> The Odds API <span style="color:var(--muted)">(500 credits/mo)</span></div>
+      <input type="text" class="key-i" id="keyOA" placeholder="the-odds-api.com key..." aria-label="Odds API key">
+      <div class="kp-hint">Free at <a href="https://the-odds-api.com" target="_blank">the-odds-api.com</a></div>
+    </div>
+    <div class="kp">
+      <div class="kp-lbl"><span class="prio p3">Sharp Enrich</span> OddsPapi <span style="color:var(--muted)">(250 req/mo, Pinnacle)</span></div>
+      <input type="text" class="key-i" id="keyOP" placeholder="oddspapi.io key (optional)..." aria-label="OddsPapi key">
+      <div class="kp-hint">Free at <a href="https://oddspapi.io" target="_blank">oddspapi.io</a> — adds Pinnacle sharp anchor</div>
+    </div>
+  </div>
+  <div class="keys-actions">
+    <button class="key-s" id="keySave"><i class="fas fa-key"></i> Save All Keys</button>
+    <div class="key-h">Keys stored in your browser only. Scanner tries FieldFunded first, falls to The Odds API on failure/quota, merges OddsPapi Pinnacle lines when available. Serve over http:// not file://.</div>
+  </div>
+</section>
+
+<div class="eb" id="errBox"><i class="fas fa-circle-exclamation"></i><div id="errTxt"></div></div>
+
+<div class="api-bar" id="apiBar">
+  <div class="api-c" id="chipFF"><span class="dot gr"></span><span class="nm">FieldFunded</span> Waiting</div>
+  <div class="api-c" id="chipOA"><span class="dot gr"></span><span class="nm">Odds API</span> Standby</div>
+  <div class="api-c" id="chipOP"><span class="dot gr"></span><span class="nm">OddsPapi</span> Optional</div>
+  <div class="api-c" id="chipCache"><span class="dot gr"></span><span class="nm">Cache</span> --</div>
+  <div class="api-c" id="chipFB"><span class="dot gr"></span><span class="nm">Fallback</span> Standby</div>
+  <span class="ts" id="lastScan">Last: --</span>
+</div>
+
+<div class="sr" id="sumRow" style="display:none">
+  <div class="sc green"><div class="sl2">Best Edge</div><div class="sv2" id="sBE" style="color:var(--accent)">--</div><div class="ss2" id="sBES">--</div></div>
+  <div class="sc gold"><div class="sl2">Highest EV</div><div class="sv2" id="sHE" style="color:var(--gold)">--</div><div class="ss2" id="sHES">--</div></div>
+  <div class="sc cyan"><div class="sl2">Top Kelly Stake</div><div class="sv2" id="sKS" style="color:var(--cyan)">--</div><div class="ss2" id="sKSS">--</div></div>
+  <div class="sc white"><div class="sl2">Markets</div><div class="sv2" id="sMA" style="color:var(--fg)">--</div><div class="ss2" id="sMAS">--</div></div>
+  <div class="sc red"><div class="sl2">Source</div><div class="sv2" id="sDS" style="color:var(--red);font-size:.95rem">--</div><div class="ss2" id="sDSS">--</div></div>
+</div>
+
+<div class="rr" id="resHdr" style="display:none">
+  <div><span class="rtl" id="resTitle">Value Picks</span><span class="rtc" id="resCnt"></span></div>
+  <select class="sel" id="sortSel" aria-label="Sort"><option value="ev">Highest EV</option><option value="edge">Biggest Edge</option><option value="risk">Lowest Risk</option><option value="odds">Best Odds</option></select>
+</div>
+<div class="arl" id="arbHdr" style="display:none"><div class="arl-info"><i class="fas fa-scale-balanced"></i> Pure Arbitrage — Guaranteed Profit</div></div>
+<div class="rr" id="refRow" style="display:none">
+  <div class="asl2"><button class="tgl" id="autoTgl" aria-label="Auto-refresh"></button>Auto 60s</div>
+  <button class="rb" id="refBtn"><i class="fas fa-rotate"></i> Refresh</button>
+</div>
+
+<div class="bl" id="betList"><div class="es"><i class="fas fa-atom"></i><p>Paste at least one provider key, configure settings, click <strong>Scan Live Odds</strong>.<br>Failover chain: FieldFunded → The Odds API → simulated demo.</p></div></div>
+
+<div class="disc"><i class="fas fa-triangle-exclamation"></i><div><strong>Educational Tool.</strong> All currency in UGX. Multi-provider live data with automatic failover. Falls back to simulated data if all providers fail. Gambling involves risk.</div></div>
+</main>
+
+<div class="lo" id="loadOv"><div class="spinner"></div><div class="lt" id="loadTxt">Connecting...</div><div class="ls" id="loadSteps"></div></div>
+<div class="tc" id="toastC"></div>
+
+<script>
+// ================================================================
+// EINSTENIC FINDER — Multi-Provider Edge Scanner
+// Failover chain: FieldFunded (P1) -> The Odds API (P2) -> Simulated
+// Optional: OddsPapi Pinnacle sharp-line enrichment
+// ================================================================
+
+// ---------------- STATE PERSISTENCE ----------------
+const STATE_KEY='einstenic_state_v3';
+const DEFAULT_STATE={keyFF:'',keyOA:'',keyOP:'',bankroll:1000000,minEdge:2,maxRisk:2,activeSport:'all',mode:'ev',kellyFrac:'0.25',kellyCustom:0.25,camoMode:false,camoRound:500};
+
+function loadState(){
+  try{
+    let s=JSON.parse(localStorage.getItem(STATE_KEY));
+    if(!s){ // migrate old EdgeFinder state if present
+      const old=JSON.parse(localStorage.getItem('edgefinder_state_v2'));
+      if(old)s={...DEFAULT_STATE,...old,keyOA:old.apiKey||''};
+    }
+    return s?{...DEFAULT_STATE,...s}:DEFAULT_STATE;
+  }catch(e){return DEFAULT_STATE;}
+}
+function saveState(){
+  const s={keyFF:document.getElementById('keyFF').value.trim(),keyOA:document.getElementById('keyOA').value.trim(),keyOP:document.getElementById('keyOP').value.trim(),bankroll:parseFloat(document.getElementById('bInput').value)||1000000,minEdge:parseFloat(document.getElementById('meInput').value)||2,maxRisk:parseInt(document.getElementById('rSlider').value),activeSport:currentSport,mode:currentMode,kellyFrac:document.getElementById('kSel').value,kellyCustom:parseFloat(document.getElementById('kCustom').value)||0.25,camoMode:document.getElementById('camoTgl').classList.contains('on'),camoRound:parseInt(document.getElementById('camoSel').value)};
+  localStorage.setItem(STATE_KEY,JSON.stringify(s));
+}
+
+const initState=loadState();
+document.getElementById('keyFF').value=initState.keyFF;
+document.getElementById('keyOA').value=initState.keyOA;
+document.getElementById('keyOP').value=initState.keyOP;
+document.getElementById('bInput').value=initState.bankroll;
+document.getElementById('meInput').value=initState.minEdge;
+document.getElementById('rSlider').value=initState.maxRisk;
+document.getElementById('rVal').textContent={1:'Low',2:'Med',3:'High'}[initState.maxRisk];
+document.getElementById('kSel').value=initState.kellyFrac;
+document.getElementById('kCustom').value=initState.kellyCustom;
+if(initState.kellyFrac==='custom')document.getElementById('kCustom').style.display='';
+if(initState.camoMode)document.getElementById('camoTgl').classList.add('on');
+document.getElementById('camoSel').value=initState.camoRound;
+
+// ---------------- CONSTANTS & HELPERS ----------------
+const UGX=n=>'UGX '+Math.round(n).toLocaleString('en-UG');
+const esc=s=>String(s??'').replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
+const normName=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const SI={soccer:'fa-futbol',basketball:'fa-basketball',tennis:'fa-table-tennis-paddle-ball',hockey:'fa-hockey-puck',mma:'fa-hand-fist',baseball:'fa-baseball',cricket:'fa-baseball-bat-ball',golf:'fa-golf-ball-tee',boxing:'fa-mitten',rugby:'fa-football',american_football:'fa-football'};
+const RL={1:'Low',2:'Med',3:'High'},RC={1:'risk-low',2:'risk-medium',3:'risk-high'};
+const SPORT_KEYS=['soccer_epl','soccer_usa_mls','soccer_germany_bundesliga','soccer_spain_la_liga','soccer_italy_serie_a','basketball_nba','tennis_atp_singles','icehockey_nhl','mma_mixed_martial_arts','baseball_mlb','americanfootball_nfl','boxing_boxing','cricket_ipl','rugbyleague_nrl'];
+const REGIONS='eu';
+function mapSp(k){k=String(k).toLowerCase();if(k.includes('soccer')||k.includes('football')&&!k.includes('american'))return'soccer';if(k.includes('basketball')||k.includes('nba'))return'basketball';if(k.includes('tennis'))return'tennis';if(k.includes('nhl')||k.includes('iceh')||k.includes('hockey'))return'hockey';if(k.includes('mma')||k.includes('ufc'))return'mma';if(k.includes('baseball')||k.includes('mlb'))return'baseball';if(k.includes('boxing'))return'boxing';if(k.includes('cricket'))return'cricket';if(k.includes('rugby'))return'rugby';if(k.includes('golf'))return'golf';if(k.includes('americanfootball')||k.includes('nfl'))return'american_football';return'soccer';}
+
+const SHARP_BOOKS=['pinnacle','betfair','circa','matchbook','sbo'];
+function isSharpBook(bookName){const lower=(bookName||'').toLowerCase();return SHARP_BOOKS.some(s=>lower.includes(s));}
+
+// ---------------- MATH ENGINE ----------------
+function powerDevig(impliedProbs){
+  const N=impliedProbs.length;
+  const sumImp=impliedProbs.reduce((a,b)=>a+b,0);
+  const maxImp=Math.max(...impliedProbs);
+  const meanImp=sumImp/N;
+  let alpha=1.0;
+  if(maxImp>meanImp&&maxImp>0&&sumImp>0){
+    alpha=Math.log(N/sumImp)/Math.log(maxImp/meanImp);
+    alpha=Math.max(1.0,Math.min(2.0,alpha));
+  }
+  const powered=impliedProbs.map(p=>Math.pow(p,alpha));
+  const sumPowered=powered.reduce((a,b)=>a+b,0);
+  return powered.map(p=>p/sumPowered);
+}
+const dec2am=d=>d>=2?'+'+Math.round((d-1)*100):'-'+Math.round(100/(d-1));
+const impP=o=>1/o;
+function fairP(o1,o2){const i1=1/o1,i2=1/o2,t=i1+i2;return{f1:i1/t,f2:i2/t,vig:(t-1)*100}}
+const calcEV=(p,o)=>(p*(o-1))-(1-p);
+function kellyFull(p,o){const b=o-1;return Math.max(0,(b*p-(1-p))/b);}
+function kellyDynamic(p,o,confidence,frac,bankroll){
+  let dynK=kellyFull(p,o)*frac*(0.5+0.5*confidence);
+  dynK=Math.min(dynK,0.05);
+  return{kellyPct:dynK,stake:dynK*bankroll};
+}
+const edgePct=(p,o)=>((p-impP(o))/impP(o))*100;
+function riskS(o,tp,sp){let r=1;if(o>2)r=2;if(o>3)r=3;if(tp<.4)r=Math.min(3,r+1);if(['mma','boxing','golf'].includes(sp))r=Math.min(3,r+1);if(edgePct(tp,o)>25)r=Math.min(3,r+1);return r;}
+function calcConfidence(numBooks,hasSharp,odds){
+  let c=0.5;c+=Math.min(0.25,numBooks*0.03);if(hasSharp)c+=0.15;if(odds>1.05&&odds<10)c+=0.1;
+  return Math.min(0.98,c);
+}
+function camoRound(stake,baseline){return Math.round(stake/baseline)*baseline;}
+
+// ---------------- ARBITRAGE DETECTOR ----------------
+function detectArbitrage(eventData,targetStake){
+  if(!eventData.outcomes||eventData.outcomes.length<2)return null;
+  const bestPerOutcome={};
+  for(const oc of eventData.outcomes){
+    if(!bestPerOutcome[oc.name]||oc.odds>bestPerOutcome[oc.name].odds){
+      bestPerOutcome[oc.name]={odds:oc.odds,book:oc.book};
+    }
+  }
+  const outcomes=Object.entries(bestPerOutcome);
+  if(outcomes.length<2)return null;
+  const distinctBooks=new Set(outcomes.map(([,v])=>v.book));
+  if(distinctBooks.size<2)return null;
+  const sumInv=outcomes.reduce((s,[,v])=>s+1/v.odds,0);
+  if(sumInv>=1.0)return null;
+  const arbMargin=(1-sumInv)*100;
+  if(arbMargin>12)return null; // stale-line trap guard
+  const targetPayout=targetStake/sumInv;
+  const legs=outcomes.map(([name,{odds,book}])=>({name,odds,book,stake:targetPayout/odds,payout:targetPayout}));
+  const totalStaked=legs.reduce((s,l)=>s+l.stake,0);
+  return{team1:eventData.team1,team2:eventData.team2,arbMargin,legs,totalStaked,guaranteedProfit:targetPayout-totalStaked,targetPayout};
+}
+function applyCamoToArb(arb,base){
+  const legs=arb.legs.map(l=>({...l,stake:Math.floor(l.stake/base)*base}));
+  if(legs.some(l=>l.stake<=0))return null;
+  const totalStaked=legs.reduce((s,l)=>s+l.stake,0);
+  const worstPayout=Math.min(...legs.map(l=>l.stake*l.odds));
+  const profit=worstPayout-totalStaked;
+  if(profit<=0)return null;
+  return{...arb,legs:legs.map(l=>({...l,payout:l.stake*l.odds})),totalStaked,guaranteedProfit:profit,targetPayout:worstPayout,camoApplied:true};
+}
+
+// ---------------- CACHING & FETCH ----------------
+const apiCache=new Map();
+const CACHE_TTL=55000; // 55s: alternates free cached cycles with 60s auto-refresh
+function getCached(key){const e=apiCache.get(key);if(!e)return null;if(Date.now()-e.time>CACHE_TTL){apiCache.delete(key);return null;}return e.data;}
+function setCache(key,data){apiCache.set(key,{data,time:Date.now()});}
+
+async function directFetch(url,headers={},timeout=15000){
+  const cacheKey=url+JSON.stringify(headers);
+  const cached=getCached(cacheKey);
+  if(cached)return{ok:true,data:cached,cached:true};
+  const ctrl=new AbortController();
+  const tid=setTimeout(()=>ctrl.abort(),timeout);
+  try{
+    const r=await fetch(url,{signal:ctrl.signal,headers:{'Accept':'application/json',...headers}});
+    clearTimeout(tid);
+    if(!r.ok)return{ok:false,status:r.status,error:`HTTP ${r.status}`};
+    const data=await r.json();
+    setCache(cacheKey,data);
+    return{ok:true,data,cached:false};
+  }catch(e){clearTimeout(tid);return{ok:false,status:0,error:e.message||'Network/CORS'};}
+}
+
+// ================================================================
+// UNIVERSAL EVENT EXTRACTOR
+// FieldFunded & OddsPapi schemas aren't publicly documented in full,
+// so this walks ANY JSON response and extracts events that contain
+// home/away team names plus per-bookmaker decimal odds. If a provider
+// returns data but 0 events parse, the raw payload is logged to the
+// console (F12) so the field mapping below can be adjusted in ONE place.
+// ================================================================
+const FIELD_ALIASES={
+  home:['home_team','homeTeam','home','team_home','home_name','participant1','competitor1'],
+  away:['away_team','awayTeam','away','team_away','away_name','participant2','competitor2'],
+  books:['bookmakers','books','sites','odds_by_bookmaker','bookmaker_odds'],
+  bookName:['title','name','key','bookmaker','book','site'],
+  markets:['markets','odds','lines','market_odds'],
+  outcomes:['outcomes','selections','runners','prices'],
+  outName:['name','selection','runner','label','outcome'],
+  outPrice:['price','odds','decimal','decimal_odds','value','rate'],
+  sport:['sport_key','sport','sport_title','sport_name','category'],
+  league:['sport_title','league','league_name','tournament','competition']
+};
+function pick(obj,keys){for(const k of keys){if(obj&&obj[k]!==undefined&&obj[k]!==null)return obj[k];}return undefined;}
+
+function extractEventsUniversal(json,providerTag){
+  const events=[];
+  const seen=new Set();
+  function parseOutcomesArr(arr,bookName,into){
+    if(!Array.isArray(arr))return;
+    for(const oc of arr){
+      if(!oc||typeof oc!=='object')continue;
+      const name=pick(oc,FIELD_ALIASES.outName);
+      let price=pick(oc,FIELD_ALIASES.outPrice);
+      if(typeof price==='string')price=parseFloat(price);
+      if(name&&typeof price==='number'&&price>=1.01&&price<1000){
+        into.push({name:String(name),odds:price,book:bookName});
+      }
+    }
+  }
+  function tryParseEvent(node){
+    const home=pick(node,FIELD_ALIASES.home),away=pick(node,FIELD_ALIASES.away);
+    if(!home||!away||typeof home!=='string'||typeof away!=='string')return false;
+    const dedupe=normName(home)+'|'+normName(away);
+    if(seen.has(dedupe))return true;
+    const outcomes=[];
+    const books=pick(node,FIELD_ALIASES.books);
+    if(Array.isArray(books)){
+      for(const bk of books){
+        const bkName=String(pick(bk,FIELD_ALIASES.bookName)||providerTag);
+        const markets=pick(bk,FIELD_ALIASES.markets);
+        if(Array.isArray(markets)){
+          for(const m of markets){
+            const mk=(m.key||m.name||m.market||'h2h').toString().toLowerCase();
+            if(mk&&!/h2h|match_?winner|moneyline|1x2|winner/.test(mk))continue;
+            parseOutcomesArr(pick(m,FIELD_ALIASES.outcomes),bkName,outcomes);
+          }
+        }else{
+          parseOutcomesArr(pick(bk,FIELD_ALIASES.outcomes),bkName,outcomes);
+        }
+      }
+    }else{
+      // flat odds structure on the event itself
+      const markets=pick(node,FIELD_ALIASES.markets);
+      if(Array.isArray(markets))for(const m of markets)parseOutcomesArr(pick(m,FIELD_ALIASES.outcomes),providerTag,outcomes);
+      else parseOutcomesArr(pick(node,FIELD_ALIASES.outcomes),providerTag,outcomes);
+    }
+    if(outcomes.length>=2){
+      seen.add(dedupe);
+      const sportRaw=pick(node,FIELD_ALIASES.sport)||'soccer';
+      events.push({
+        team1:home,team2:away,
+        sport:mapSp(sportRaw),
+        league:String(pick(node,FIELD_ALIASES.league)||sportRaw).slice(0,60),
+        outcomes,provider:providerTag
+      });
+      return true;
+    }
+    return false;
+  }
+  function walk(node,depth){
+    if(depth>6||!node)return;
+    if(Array.isArray(node)){for(const item of node)walk(item,depth+1);return;}
+    if(typeof node!=='object')return;
+    if(!tryParseEvent(node)){
+      for(const v of Object.values(node))if(v&&typeof v==='object')walk(v,depth+1);
+    }
+  }
+  walk(json,0);
+  return events;
+}
+
+// ================================================================
+// PROVIDER ADAPTERS
+// ================================================================
+
+// ---- PROVIDER 1: FieldFunded (10,000 req/mo, flat 1 call = 1 request)
+async function fetchFieldFunded(key,onProgress){
+  const BASE='https://fieldfunded-sports-api.p.rapidapi.com/v1';
+  const HDRS={'X-RapidAPI-Key':key,'X-RapidAPI-Host':'fieldfunded-sports-api.p.rapidapi.com'};
+  const events=[];let calls=0,fatal=null,rawSampleLogged=false;
+  // Endpoint candidates tried in order — first one that answers wins.
+  const LIST_CANDIDATES=['/events?status=upcoming&odds=true','/odds?status=upcoming','/events/upcoming/odds','/events'];
+  let payload=null,usedEp=null;
+  for(const ep of LIST_CANDIDATES){
+    const res=await directFetch(BASE+ep,HDRS);calls++;
+    if(res.ok){payload=res.data;usedEp=ep;break;}
+    if(res.status===401||res.status===403){fatal='FieldFunded: invalid/unauthorized key';break;}
+    if(res.status===402||res.status===429){fatal='FieldFunded: quota exhausted (10k/mo)';break;}
+  }
+  if(fatal)return{ok:false,error:fatal,events:[],calls};
+  if(!payload)return{ok:false,error:'FieldFunded: no endpoint answered (schema/CORS)',events:[],calls};
+  onProgress(`FieldFunded answered on ${usedEp}`);
+  const parsed=extractEventsUniversal(payload,'FieldFunded');
+  if(!parsed.length&&!rawSampleLogged){
+    console.warn('[EINSTENIC] FieldFunded returned data but 0 events parsed. Raw sample below — adjust FIELD_ALIASES to match:',payload);
+    rawSampleLogged=true;
+    return{ok:false,error:'FieldFunded: response received but schema unrecognized — open console (F12) for raw sample',events:[],calls};
+  }
+  events.push(...parsed);
+  return{ok:true,events,calls,error:null};
+}
+
+// ---- PROVIDER 2: The Odds API (exact schema, battle-tested)
+async function fetchOddsAPI(key,onProgress){
+  const events=[];let calls=0,fatal=null;
+  for(let i=0;i<SPORT_KEYS.length;i+=3){
+    if(fatal)break;
+    const batch=SPORT_KEYS.slice(i,i+3);
+    const results=await Promise.allSettled(batch.map(async sk=>{
+      const url=`https://api.the-odds-api.com/v4/sports/${sk}/odds/?apiKey=${key}&regions=${REGIONS}&markets=h2h&oddsFormat=decimal`;
+      const res=await directFetch(url);calls++;
+      if(!res.ok){
+        if(res.status===401)fatal='The Odds API: invalid key';
+        if(res.status===429)fatal='The Odds API: rate/quota limit (429)';
+        return{sport:sk,games:[]};
+      }
+      return{sport:sk,games:res.data||[],cached:res.cached};
+    }));
+    for(const r of results){
+      if(r.status==='rejected')continue;
+      const{sport:sportKey,games,cached}=r.value;
+      if(games.length)onProgress(`${games.length} lines from ${sportKey.replace(/_/g,' ')}${cached?' (cached)':''}`);
+      for(const g of games){
+        if(!g.home_team||!g.away_team||!g.bookmakers)continue;
+        const outcomes=[];
+        for(const bk of g.bookmakers){
+          if(!bk.markets)continue;
+          const bkName=bk.title||bk.key;
+          for(const mkt of bk.markets){
+            if(mkt.key!=='h2h'||!mkt.outcomes)continue;
+            for(const oc of mkt.outcomes){
+              if(typeof oc.price==='number'&&oc.price>=1.01)outcomes.push({name:oc.name,odds:oc.price,book:bkName});
+            }
+          }
+        }
+        if(outcomes.length>=2)events.push({team1:g.home_team,team2:g.away_team,sport:mapSp(sportKey),league:g.sport_title||sportKey.replace(/_/g,' '),outcomes,provider:'OddsAPI'});
+      }
+    }
+    if(i+3<SPORT_KEYS.length)await new Promise(r=>setTimeout(r,400));
+  }
+  if(fatal&&!events.length)return{ok:false,error:fatal,events:[],calls};
+  return{ok:events.length>0,error:fatal,events,calls};
+}
+
+// ---- PROVIDER 3: OddsPapi — Pinnacle sharp-line enrichment (optional)
+async function fetchOddsPapiSharp(key,onProgress){
+  const CANDIDATES=[
+    `https://api.oddspapi.io/v1/odds?apiKey=${key}&bookmakers=pinnacle&markets=h2h`,
+    `https://api.oddspapi.io/api/v1/odds?api_key=${key}&bookmaker=pinnacle`,
+    `https://oddspapi.io/api/v1/odds?apiKey=${key}&bookmakers=pinnacle`
+  ];
+  for(const url of CANDIDATES){
+    const res=await directFetch(url);
+    if(!res.ok)continue;
+    const parsed=extractEventsUniversal(res.data,'Pinnacle');
+    if(parsed.length){onProgress(`OddsPapi: ${parsed.length} Pinnacle markets`);return{ok:true,events:parsed};}
+    console.warn('[EINSTENIC] OddsPapi answered but 0 events parsed. Raw sample:',res.data);
+  }
+  return{ok:false,events:[]};
+}
+
+// ---- SHARP MERGE: inject Pinnacle lines into matching events
+function mergeSharpLines(events,sharpEvents){
+  if(!sharpEvents.length)return 0;
+  const index=new Map();
+  for(const ev of events){
+    index.set(normName(ev.team1)+'|'+normName(ev.team2),ev);
+    index.set(normName(ev.team2)+'|'+normName(ev.team1),ev);
+  }
+  let merged=0;
+  for(const se of sharpEvents){
+    const ev=index.get(normName(se.team1)+'|'+normName(se.team2));
+    if(!ev)continue;
+    for(const oc of se.outcomes){
+      ev.outcomes.push({name:oc.name,odds:oc.odds,book:'Pinnacle'});
+    }
+    merged++;
+  }
+  return merged;
+}
+
+// ================================================================
+// EV BET BUILDER (provider-agnostic — runs on normalized events)
+// ================================================================
+function buildBetsFromEvents(events){
+  const allBets=[];
+  for(const ev of events){
+    const outcomeMap={},sharpMap={},priceLists={};
+    let hasSharp=false;
+    const bookSet=new Set();
+    for(const oc of ev.outcomes){
+      bookSet.add(oc.book);
+      const sharp=isSharpBook(oc.book);
+      if(sharp){hasSharp=true;if(!sharpMap[oc.name]||oc.odds<sharpMap[oc.name])sharpMap[oc.name]=oc.odds;}
+      (priceLists[oc.name]=priceLists[oc.name]||[]).push(oc.odds);
+      if(!outcomeMap[oc.name]||oc.odds>outcomeMap[oc.name].price)outcomeMap[oc.name]={price:oc.odds,book:oc.book};
+    }
+    const names=Object.keys(outcomeMap);
+    if(names.length<2)continue;
+    const numBooks=bookSet.size;
+    // Anchor: sharp book's full market if complete, else market averages
+    const sharpComplete=names.every(n=>sharpMap[n]!==undefined);
+    const anchorOdds=names.map(n=>sharpComplete?sharpMap[n]:priceLists[n].reduce((a,b)=>a+b,0)/priceLists[n].length);
+    const fairProbs=powerDevig(anchorOdds.map(o=>1/o));
+    for(let ni=0;ni<names.length;ni++){
+      const name=names[ni];
+      const{price,book}=outcomeMap[name];
+      const tp=Math.min(0.95,fairProbs[ni]);
+      const evVal=calcEV(tp,price);
+      if(evVal<=0)continue;
+      const confidence=calcConfidence(numBooks,hasSharp,price);
+      allBets.push({
+        sport:ev.sport,league:ev.league,team1:ev.team1,team2:ev.team2,
+        pick:name,odds:price,bookmaker:book,trueProb:tp,confidence,hasSharp,numBooks,
+        anchor:sharpComplete?'sharp':'market-avg',provider:ev.provider,
+        reasons:genReasons(ev.sport,price,tp,hasSharp,sharpComplete,ev.provider)
+      });
+    }
+  }
+  return allBets;
+}
+
+function genReasons(sport,odds,tp,hasSharp,sharpAnchored,provider){
+  const imp=impP(odds),edge=edgePct(tp,odds),r=[];
+  r.push(`Implied <strong>${(imp*100).toFixed(1)}%</strong> vs ${sharpAnchored?'sharp-anchored':'market-consensus'} de-vigged estimate <strong>${(tp*100).toFixed(1)}%</strong> — <strong>+${edge.toFixed(1)}%</strong> edge`);
+  if(sharpAnchored)r.push(`Fair line anchored on Pinnacle-grade sharp market (de-vigged) — highest confidence signal`);
+  else if(hasSharp)r.push(`Sharp book present but incomplete market — anchored on de-vigged market average`);
+  else r.push(`No sharp book in this market — wider confidence interval applies`);
+  r.push(`Data via <strong>${provider}</strong> feed, cross-book best price selected`);
+  const sr={soccer:'Home advantage adds 10-15% in soccer ML markets',basketball:'NBA edges arise from public bias toward favorites',tennis:'Two-way market with lower vig structure',hockey:'NHL moneylines less efficient than NBA',mma:'MMA markets notoriously inefficient — quarter Kelly essential',baseball:'MLB heavily starting-pitcher dependent',boxing:'Boxing markets thin and slow to adjust',cricket:'Cricket driven by pitch/toss factors',rugby:'Handicap-led market — ML often lazy-priced',american_football:'NFL efficient — public bias creates underdog value'};
+  r.push(sr[sport]||sr.soccer);
+  r.push(`EV per 100,000 UGX: <strong>UGX ${Math.round(calcEV(tp,odds)*100000).toLocaleString()}</strong>`);
+  return r;
+}
+
+// ---------------- FALLBACK (simulated demo) ----------------
+function getFallbackEvents(){
+  const mk=(t1,t2,sport,league,outs)=>({team1:t1,team2:t2,sport,league,outcomes:outs,provider:'Simulated'});
+  return[
+    mk('Arsenal','Chelsea','soccer','Premier League',[
+      {name:'Arsenal',odds:1.62,book:'Pinnacle'},{name:'Draw',odds:4.10,book:'Pinnacle'},{name:'Chelsea',odds:5.60,book:'Pinnacle'},
+      {name:'Arsenal',odds:1.71,book:'Bet365'},{name:'Draw',odds:3.95,book:'Bet365'},{name:'Chelsea',odds:5.25,book:'Bet365'},
+      {name:'Arsenal',odds:1.66,book:'betPawa'},{name:'Draw',odds:4.00,book:'betPawa'},{name:'Chelsea',odds:5.40,book:'22Bet'}]),
+    mk('Real Madrid','Getafe','soccer','La Liga',[
+      {name:'Real Madrid',odds:1.30,book:'Pinnacle'},{name:'Draw',odds:5.75,book:'Pinnacle'},{name:'Getafe',odds:11.0,book:'Pinnacle'},
+      {name:'Real Madrid',odds:1.36,book:'Fortebet'},{name:'Draw',odds:5.50,book:'Fortebet'},{name:'Getafe',odds:10.0,book:'Fortebet'}]),
+    mk('Boston Celtics','Detroit Pistons','basketball','NBA',[
+      {name:'Boston Celtics',odds:1.18,book:'Pinnacle'},{name:'Detroit Pistons',odds:5.10,book:'Pinnacle'},
+      {name:'Boston Celtics',odds:1.24,book:'FanDuel'},{name:'Detroit Pistons',odds:4.75,book:'FanDuel'}]),
+    mk('Djokovic','Ruud','tennis','ATP Masters',[
+      {name:'Djokovic',odds:1.32,book:'Pinnacle'},{name:'Ruud',odds:3.55,book:'Pinnacle'},
+      {name:'Djokovic',odds:1.38,book:'Bet365'},{name:'Ruud',odds:3.30,book:'22Bet'}]),
+    mk('Colorado Avalanche','San Jose Sharks','hockey','NHL',[
+      {name:'Colorado Avalanche',odds:1.36,book:'Pinnacle'},{name:'San Jose Sharks',odds:3.30,book:'Pinnacle'},
+      {name:'Colorado Avalanche',odds:1.44,book:'BetMGM'},{name:'San Jose Sharks',odds:3.05,book:'DraftKings'}]),
+    // Demo arb: 1/2.10+1/3.90+1/4.60 = 0.950 → 5.0% margin across 3 books
+    mk('Team Alpha','Team Beta','soccer','Demo (Simulated Arb)',[
+      {name:'Team Alpha',odds:2.10,book:'Bookmaker X'},{name:'Draw',odds:3.90,book:'Bookmaker Y'},{name:'Team Beta',odds:4.60,book:'Bookmaker Z'},
+      {name:'Team Alpha',odds:1.95,book:'Bookmaker Y'},{name:'Draw',odds:3.60,book:'Bookmaker X'},{name:'Team Beta',odds:4.20,book:'Bookmaker X'}])
+  ];
+}
+
+// ---------------- ANALYZE BET ----------------
+function getKellyFrac(){
+  const sel=document.getElementById('kSel').value;
+  if(sel==='custom')return Math.max(0.01,Math.min(1,parseFloat(document.getElementById('kCustom').value)||0.25));
+  return parseFloat(sel);
+}
+function isCamoOn(){return document.getElementById('camoTgl').classList.contains('on');}
+function getCamoBase(){return parseInt(document.getElementById('camoSel').value)||500;}
+
+function analyzeBet(b,bankroll){
+  const o=b.odds,tp=b.trueProb,imp=impP(o);
+  const oppOdds=Math.max(1.01,1/(1.06-Math.min(imp,1.04)));
+  const fp=fairP(o,oppOdds);
+  const ev=calcEV(tp,o),evPct=ev*100,edge=edgePct(tp,o);
+  const conf=b.confidence||0.7;
+  const{kellyPct,stake:rawStake}=kellyDynamic(tp,o,conf,getKellyFrac(),bankroll);
+  const kfFull=kellyFull(tp,o);
+  let stake=rawStake,camoApplied=false;
+  if(isCamoOn()){
+    const rounded=camoRound(rawStake,getCamoBase());
+    if(rounded>0&&rounded!==rawStake){stake=rounded;camoApplied=true;}
+  }
+  const ret=stake*o,prof=ret-stake;
+  const risk=riskS(o,tp,b.sport),am=dec2am(o);
+  const reasonHTML=b.reasons.map((r,i)=>`<strong>${i+1}.</strong> ${r}`).join('<br>');
+  const mathEx=`Implied <strong>${(imp*100).toFixed(1)}%</strong> (vig ~${fp.vig.toFixed(1)}%). De-vigged anchor: <strong>${(tp*100).toFixed(1)}%</strong> = <strong>+${edge.toFixed(1)}%</strong> edge. Dynamic Kelly (${(kellyPct*100).toFixed(2)}%, 5% cap): <strong>${UGX(stake)}</strong>${camoApplied?` (camo-rounded from ${UGX(rawStake)})`:''}.`;
+  return{...b,imp,fp,ev,evPct,edge,kfFull,kellyPct,ks:stake,rawStake,risk,am,ret,prof,reasonHTML,mathEx,camoApplied,conf};
+}
+
+// ---------------- UI STATE & EVENTS ----------------
+let currentResults=[],currentArbs=[],currentSport='all',currentMode='ev',autoInterval=null,portOpen=false;
+
+document.querySelectorAll('.sb').forEach(b=>{b.classList.toggle('active',b.dataset.sport===initState.activeSport);});
+currentSport=initState.activeSport;
+if(!document.querySelector('.sb.active')){document.querySelector('.sb[data-sport="all"]').classList.add('active');currentSport='all';}
+document.querySelectorAll('.mode-btn').forEach(b=>{b.classList.toggle('active',b.dataset.mode===initState.mode);});
+currentMode=initState.mode;
+
+document.getElementById('sFilters').addEventListener('click',e=>{
+  const b=e.target.closest('.sb');if(!b)return;
+  document.querySelectorAll('.sb').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');currentSport=b.dataset.sport;
+  saveState();if(currentResults.length||currentArbs.length)renderAll();
+});
+document.getElementById('modeToggle').addEventListener('click',e=>{
+  const b=e.target.closest('.mode-btn');if(!b)return;
+  document.querySelectorAll('.mode-btn').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');currentMode=b.dataset.mode;
+  saveState();if(currentResults.length||currentArbs.length)renderAll();
+});
+const rSlider=document.getElementById('rSlider'),rVal=document.getElementById('rVal');
+rSlider.addEventListener('input',()=>{rVal.textContent=RL[rSlider.value];saveState();if(currentResults.length)renderAll();});
+document.getElementById('sortSel').addEventListener('change',()=>{if(currentResults.length)renderAll();});
+document.getElementById('kSel').addEventListener('change',function(){
+  document.getElementById('kCustom').style.display=this.value==='custom'?'':'none';
+  saveState();if(currentResults.length)renderAll();
+});
+document.getElementById('kCustom').addEventListener('input',saveState);
+document.getElementById('camoTgl').addEventListener('click',function(){this.classList.toggle('on');saveState();if(currentResults.length)renderAll();});
+document.getElementById('camoSel').addEventListener('change',saveState);
+document.getElementById('bInput').addEventListener('change',saveState);
+document.getElementById('meInput').addEventListener('change',saveState);
+document.getElementById('scanBtn').addEventListener('click',runScan);
+document.getElementById('refBtn').addEventListener('click',runScan);
+document.getElementById('autoTgl').addEventListener('click',function(){
+  this.classList.toggle('on');
+  if(this.classList.contains('on')){autoInterval=setInterval(runScan,60000);toast('Auto-refresh on','fa-clock');}
+  else{clearInterval(autoInterval);autoInterval=null;toast('Auto-refresh off','fa-pause');}
+});
+document.getElementById('keySave').addEventListener('click',()=>{saveState();toast('All keys saved','fa-key');});
+
+function togglePort(){portOpen=!portOpen;document.getElementById('pSb').classList.toggle('open',portOpen);document.getElementById('pOv').classList.toggle('open',portOpen);if(portOpen)renderPort();}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&portOpen)togglePort();});
+
+// ---------------- TOAST & LOADING ----------------
+function toast(msg,icon='fa-circle-check'){const c=document.getElementById('toastC'),t=document.createElement('div');t.className='toast';t.innerHTML=`<i class="fas ${icon}" style="color:var(--accent)"></i> ${msg}`;c.appendChild(t);setTimeout(()=>t.remove(),3000);}
+function showLoad(){document.getElementById('loadOv').classList.add('active');}
+function hideLoad(){document.getElementById('loadOv').classList.remove('active');}
+function setLT(t){document.getElementById('loadTxt').textContent=t;}
+function setLS(arr){document.getElementById('loadSteps').innerHTML=arr.map(s=>`<div class="${s.c||''}">${s.t}</div>`).join('');}
+function markS(i,cls,pfx){const s=document.getElementById('loadSteps').children[i];if(s){s.className=cls;s.textContent=pfx+s.textContent;}}
+function showErr(msg){document.getElementById('errBox').classList.add('show');document.getElementById('errTxt').innerHTML=msg;}
+function hideErr(){document.getElementById('errBox').classList.remove('show');}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function fmtBadge(n){if(n>=1e6)return'+'+(n/1e6).toFixed(1)+'M';if(n>=1e3)return'+'+Math.round(n/1e3)+'k';return'+'+Math.round(n);}
+function setChip(id,dotCls,txt){document.getElementById(id).innerHTML=`<span class="dot ${dotCls}"></span><span class="nm">${document.getElementById(id).querySelector('.nm').textContent}</span> ${txt}`;}
+
+// ================================================================
+// MAIN SCAN — FAILOVER ORCHESTRATOR
+// ================================================================
+async function runScan(){
+  hideErr();saveState();
+  const btn=document.getElementById('scanBtn');btn.disabled=true;
+  document.getElementById('sPanel').classList.add('scanning');
+  document.getElementById('refBtn').classList.add('spinning');
+  showLoad();
+  setChip('chipFF','gr','Waiting');setChip('chipOA','gr','Standby');setChip('chipOP','gr','Optional');setChip('chipCache','gr','--');setChip('chipFB','gr','Standby');
+  setLS([{t:'Checking provider keys...'},{t:'P1: FieldFunded...'},{t:'P2: The Odds API...'},{t:'Sharp enrich: OddsPapi...'},{t:'Power de-vigging...'},{t:'Dynamic Kelly sizing...'},{t:'Scanning for arbitrage...'},{t:'Ranking edges...'}]);
+
+  const bankroll=parseFloat(document.getElementById('bInput').value)||1000000;
+  const maxRisk=parseInt(rSlider.value);
+  const minEdge=parseFloat(document.getElementById('meInput').value)||2;
+  const kFF=document.getElementById('keyFF').value.trim();
+  const kOA=document.getElementById('keyOA').value.trim();
+  const kOP=document.getElementById('keyOP').value.trim();
+
+  let events=[],dataSource='Simulated',providerUsed='—',warnings=[];
+  const onProg=msg=>{const el=document.getElementById('loadSteps').children[dataSource==='Simulated'?1:2];if(el){el.className='act';el.textContent='→ '+msg;}};
+
+  await sleep(120);
+  if(!kFF&&!kOA){markS(0,'err','✗ ');warnings.push('No provider keys — running simulated demo. Paste a FieldFunded or Odds API key above.');}
+  else markS(0,'done','✓ ');
+
+  // ---- PRIORITY 1: FieldFunded ----
+  if(kFF){
+    markS(1,'act','→ ');setLT('FieldFunded (Priority 1)...');
+    const r=await fetchFieldFunded(kFF,onProg);
+    if(r.ok&&r.events.length){
+      events=r.events;dataSource='Live API';providerUsed='FieldFunded';
+      markS(1,'done','✓ ');setChip('chipFF','g',`${r.events.length} events`);
+    }else{
+      markS(1,'err','✗ ');setChip('chipFF','r','Failed');
+      if(r.error)warnings.push(r.error+' — failing over to The Odds API.');
+    }
+  }else{markS(1,'err','— ');setChip('chipFF','gr','No key');}
+
+  // ---- PRIORITY 2: The Odds API (failover) ----
+  if(!events.length&&kOA){
+    markS(2,'act','→ ');setLT('The Odds API (Priority 2)...');
+    const r=await fetchOddsAPI(kOA,onProg);
+    if(r.ok&&r.events.length){
+      events=r.events;dataSource='Live API';providerUsed='The Odds API';
+      markS(2,'done','✓ ');setChip('chipOA','g',`${r.events.length} events`);
+      if(r.error)warnings.push(r.error+' (partial data)');
+    }else{
+      markS(2,'err','✗ ');setChip('chipOA','r','Failed');
+      if(r.error)warnings.push(r.error);
+    }
+  }else if(events.length&&kOA){markS(2,'done','— skipped (P1 healthy)');setChip('chipOA','y','Reserve');}
+  else if(!kOA){markS(2,'err','— ');setChip('chipOA','gr','No key');}
+
+  // ---- SHARP ENRICHMENT: OddsPapi Pinnacle ----
+  if(events.length&&kOP){
+    markS(3,'act','→ ');setLT('Merging Pinnacle sharp lines...');
+    const r=await fetchOddsPapiSharp(kOP,onProg);
+    if(r.ok){
+      const merged=mergeSharpLines(events,r.events);
+      markS(3,'done','✓ ');setChip('chipOP','c',`${merged} matched`);
+      if(merged)warnings=warnings.filter(w=>!w.includes('sharp'));
+    }else{markS(3,'err','✗ ');setChip('chipOP','y','No parse — see console');}
+  }else{markS(3,'done','— ');if(!kOP)setChip('chipOP','gr','No key');}
+
+  // ---- FALLBACK ----
+  if(!events.length){
+    setChip('chipFB','g','Active');
+    setLT('Loading simulated demo...');await sleep(250);
+    events=getFallbackEvents();dataSource='Simulated';providerUsed='Simulated';
+  }else setChip('chipFB','gr','Not needed');
+
+  // ---- PROCESSING ----
+  for(let i=4;i<=6;i++){markS(i,'act','→ ');setLT(['De-vigging...','Kelly sizing...','Arbitrage scan...'][i-4]);await sleep(150);markS(i,'done','✓ ');}
+  markS(7,'act','→ ');await sleep(100);markS(7,'done','✓ ');
+
+  const rawBets=buildBetsFromEvents(events).map(b=>({...b,confidence:b.confidence||calcConfidence(b.numBooks,b.hasSharp,b.odds)}));
+  let analyzed=rawBets.map(m=>analyzeBet(m,bankroll));
+  analyzed=analyzed.filter(m=>m.ev>0&&m.risk<=maxRisk&&m.edge>=minEdge);
+  analyzed.sort((a,b)=>b.evPct-a.evPct);
+  currentResults=analyzed;
+
+  let arbs=[];
+  const camoOn=isCamoOn(),camoBase=getCamoBase();
+  for(const ev of events){
+    const arb=detectArbitrage(ev,bankroll*0.1);
+    if(arb){
+      const finalArb=camoOn?(applyCamoToArb(arb,camoBase)||arb):arb;
+      arbs.push({...finalArb,sport:ev.sport||'soccer',league:ev.league||'—'});
+    }
+  }
+  currentArbs=arbs;
+
+  await sleep(80);hideLoad();
+  if(warnings.length)showErr(warnings.join('<br>'));
+  document.getElementById('lDot').classList.toggle('on',dataSource==='Live API');
+  document.getElementById('lLbl').classList.toggle('on',dataSource==='Live API');
+  document.getElementById('lLbl').textContent=dataSource==='Live API'?'Live':'Sim';
+  document.getElementById('lastScan').textContent='Last: '+new Date().toLocaleTimeString()+' via '+providerUsed;
+
+  renderAll();
+  updateSum(analyzed,events.length,dataSource,providerUsed);
+  updateHdr(analyzed,events.length,dataSource,providerUsed);
+
+  const expProfit=analyzed.reduce((s,b)=>s+b.ks*b.evPct/100,0);
+  document.getElementById('pBdg').textContent=analyzed.length?fmtBadge(expProfit):'0';
+  if(portOpen)renderPort();
+
+  document.getElementById('sPanel').classList.remove('scanning');btn.disabled=false;
+  document.getElementById('refBtn').classList.remove('spinning');
+
+  const arbMsg=arbs.length?` + ${arbs.length} arbitrage(s)`:'';
+  if(analyzed.length>0||arbs.length>0)toast(`${analyzed.length} edges${arbMsg} via ${providerUsed} — ${UGX(expProfit)} EV`,'fa-circle-check');
+  else toast('No opportunities found this cycle','fa-filter-circle-xmark');
+}
+
+// ---------------- RENDERING ----------------
+function providerBadge(p){
+  if(p==='FieldFunded')return'<span class="src-badge src-ff">FF</span>';
+  if(p==='OddsAPI')return'<span class="src-badge src-oa">OA</span>';
+  if(p==='Pinnacle')return'<span class="src-badge src-op">OP</span>';
+  return'';
+}
+function renderAll(){
+  renderResults(currentResults);
+  renderArbs(currentArbs);
+  document.getElementById('resHdr').style.display=currentMode==='ev'&&currentResults.length?'flex':'none';
+  document.getElementById('arbHdr').style.display=currentMode==='arb'&&currentArbs.length?'flex':'none';
+  document.getElementById('refRow').style.display=(currentResults.length||currentArbs.length)?'flex':'none';
+  document.getElementById('sumRow').style.display=currentResults.length?'grid':'none';
+}
+function renderResults(results){
+  const list=document.getElementById('betList');
+  if(currentMode!=='ev')return;
+  let f=results;
+  if(currentSport!=='all')f=f.filter(r=>r.sport===currentSport);
+  f=f.filter(r=>r.risk<=parseInt(rSlider.value)&&r.edge>=(parseFloat(document.getElementById('meInput').value)||0));
+  const s=document.getElementById('sortSel').value;
+  if(s==='ev')f.sort((a,b)=>b.evPct-a.evPct);
+  else if(s==='edge')f.sort((a,b)=>b.edge-a.edge);
+  else if(s==='risk')f.sort((a,b)=>a.risk-b.risk||b.evPct-a.evPct);
+  else if(s==='odds')f.sort((a,b)=>b.odds-a.odds);
+  document.getElementById('resCnt').textContent=`(${f.length} picks)`;
+  if(!f.length){list.innerHTML='<div class="es"><i class="fas fa-filter-circle-xmark"></i><p>No +EV bets match filters.</p></div>';return;}
+  const frag=document.createDocumentFragment();
+  f.forEach((b,i)=>{
+    const div=document.createElement('div');
+    div.className='bc';div.style.animationDelay=`${i*0.03}s`;
+    div.innerHTML=`
+      <div class="bc-top">
+        <div class="bsp"><div class="sic ${b.sport}"><i class="fas ${SI[b.sport]||'fa-trophy'}"></i></div><div><div class="snm">${esc(b.sport)}</div><div class="slg" title="${esc(b.league)}">${esc(b.league)}</div></div></div>
+        <div><div class="btm">${esc(b.team1)} vs ${esc(b.team2)}${providerBadge(b.provider)}</div><div class="bpk"><i class="fas fa-arrow-right"></i> ${esc(b.pick)}</div></div>
+        <div class="oc"><div class="od-v">${b.odds.toFixed(2)}</div><div class="od-a">${b.am}</div><div class="od-bk">${esc(b.bookmaker||'')}</div></div>
+        <div class="ec"><div class="ev-v ${b.evPct>=0?'pos':'neg'}">+${b.evPct.toFixed(2)}%</div><div class="ev-l">EV</div></div>
+        <div class="rc2"><span class="rbg ${RC[b.risk]}"><i class="fas fa-shield-halved"></i> ${RL[b.risk]}</span></div>
+        <div class="edg-c"><div class="edg-v">+${b.edge.toFixed(1)}%</div><div class="edg-l">Edge</div></div>
+      </div>
+      <div class="bc-analysis"><div class="bc-analysis-inner"><div>
+        <div class="ag">
+          <div>
+            <div class="abt2"><i class="fas fa-calculator"></i> Einstenic Math</div>
+            <div class="mr"><span class="ml">Implied Prob</span><span class="mv" style="color:var(--orange)">${(b.imp*100).toFixed(1)}%</span></div>
+            <div class="mr"><span class="ml">Anchor Estimate</span><span class="mv" style="color:var(--accent)">${(b.trueProb*100).toFixed(1)}%</span></div>
+            <div class="mr"><span class="ml">Anchor Type</span><span class="mv" style="color:var(--cyan)">${b.anchor==='sharp'?'Sharp book':'Market avg'}</span></div>
+            <div class="mr"><span class="ml">Edge Over Book</span><span class="mv" style="color:var(--gold)">+${b.edge.toFixed(1)}%</span></div>
+            <div class="mr"><span class="ml">Books in Market</span><span class="mv">${b.numBooks}</span></div>
+            <div class="mr"><span class="ml">Confidence</span><span class="mv" style="color:var(--cyan)">${(b.conf*100).toFixed(0)}%</span></div>
+            <div class="mr"><span class="ml">Sharp Present</span><span class="mv" style="color:${b.hasSharp?'var(--accent)':'var(--muted)'}">${b.hasSharp?'Yes':'No'}</span></div>
+            <div class="pbg2" style="margin-top:8px">
+              <div class="pbr2"><span class="pbl2">Implied</span><div class="pbt2"><div class="pbf2 imp" style="width:${Math.min(100,b.imp*100)}%"></div></div><span class="pbv2" style="color:var(--orange)">${(b.imp*100).toFixed(1)}%</span></div>
+              <div class="pbr2"><span class="pbl2">Estimated</span><div class="pbt2"><div class="pbf2 est" style="width:${Math.min(100,b.trueProb*100)}%"></div></div><span class="pbv2" style="color:var(--accent)">${(b.trueProb*100).toFixed(1)}%</span></div>
+            </div>
+          </div>
+          <div>
+            <div class="abt2"><i class="fas fa-chart-pie"></i> Dynamic Kelly Stake</div>
+            <div class="mr"><span class="ml">Full Kelly</span><span class="mv">${(b.kfFull*100).toFixed(2)}%</span></div>
+            <div class="mr"><span class="ml">Dynamic (capped)</span><span class="mv" style="color:var(--accent)">${(b.kellyPct*100).toFixed(2)}%</span></div>
+            <div class="mr"><span class="ml">Stake</span><span class="mv" style="color:var(--gold);font-size:.85rem">${UGX(b.ks)}</span></div>
+            ${b.camoApplied?`<div class="mr"><span class="ml">Raw Stake</span><span class="mv" style="color:var(--muted)">${UGX(b.rawStake)}</span></div><div class="camo-note"><i class="fas fa-ghost"></i> Camouflaged (${getCamoBase()} UGX rounding)</div>`:''}
+            <div class="mr"><span class="ml">Return if Win</span><span class="mv">${UGX(b.ret)}</span></div>
+            <div class="mr"><span class="ml">Profit if Win</span><span class="mv" style="color:var(--accent)">+${UGX(b.prof)}</span></div>
+            <div style="margin-top:4px"><div style="font-size:.65rem;color:var(--muted);margin-bottom:2px">Kelly % of Bankroll (5% cap)</div><div class="kb"><div class="kf" style="width:${Math.min(100,b.kellyPct*2000)}%"></div></div></div>
+          </div>
+          <div>
+            <div class="abt2"><i class="fas fa-brain"></i> Analysis</div>
+            <div class="rtx">${b.reasonHTML}</div>
+            <div style="margin-top:8px;padding:7px;background:var(--bg);border-radius:var(--radius-sm);font-size:.7rem;color:var(--fg-dim);line-height:1.5">
+              <strong style="color:var(--fg)">EV:</strong> (${b.trueProb.toFixed(3)} × ${(b.odds-1).toFixed(3)}) − (${(1-b.trueProb).toFixed(3)} × 1) = <strong style="color:var(--accent)">+${b.ev.toFixed(4)}</strong><br><br>${b.mathEx}
+            </div>
+          </div>
+        </div>
+      </div></div>
+      <div class="bc-exp" onclick="this.closest('.bc').classList.toggle('expanded')"><span>Full Mathematical Analysis</span><i class="fas fa-chevron-down"></i></div>`;
+    frag.appendChild(div);
+  });
+  list.innerHTML='';list.appendChild(frag);
+}
+function renderArbs(arbs){
+  const list=document.getElementById('betList');
+  if(currentMode!=='arb')return;
+  let f=arbs;
+  if(currentSport!=='all')f=f.filter(a=>a.sport===currentSport);
+  f.sort((a,b)=>b.arbMargin-a.arbMargin);
+  if(!f.length){list.innerHTML='<div class="es"><i class="fas fa-scale-balanced"></i><p>No arbitrage opportunities detected across bookmakers.<br>Real cross-book arbs are rare and short-lived — keep auto-refresh on.</p></div>';return;}
+  const frag=document.createDocumentFragment();
+  f.forEach((a,i)=>{
+    const div=document.createElement('div');
+    div.className='bc arb-card';div.style.animationDelay=`${i*0.05}s`;
+    div.innerHTML=`
+      <div class="bc-top" style="grid-template-columns:160px 1fr auto">
+        <div class="bsp"><div class="sic ${a.sport}"><i class="fas fa-scale-balanced"></i></div><div><div class="snm">ARBITRAGE</div><div class="slg">${esc(a.league)}</div></div></div>
+        <div><div class="btm">${esc(a.team1)} vs ${esc(a.team2)}</div><div class="bpk" style="color:var(--gold)"><i class="fas fa-lock"></i> Guaranteed Profit: ${UGX(a.guaranteedProfit)} (${a.arbMargin.toFixed(2)}%)${a.camoApplied?' · camo-rounded':''}</div></div>
+        <div><span class="arb-badge">Sure Bet</span></div>
+      </div>
+      <div class="bc-analysis"><div class="bc-analysis-inner"><div>
+        <div class="abt2"><i class="fas fa-code-branch"></i> Cross-Bookmaker Stake Distribution</div>
+        <div style="font-size:.72rem;color:var(--fg-dim);margin-bottom:8px">Total stake: <strong style="color:var(--fg)">${UGX(a.totalStaked)}</strong> → Guaranteed payout: <strong style="color:var(--accent)">${UGX(a.targetPayout)}</strong></div>
+        ${a.legs.map(l=>`
+          <div style="background:var(--bg);border-radius:var(--radius-sm);padding:.6rem .8rem;margin-bottom:.4rem;border-left:3px solid var(--gold)">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div><span style="font-weight:600;font-size:.8rem">${esc(l.name)}</span> <span style="font-size:.68rem;color:var(--muted)">@ ${l.odds.toFixed(2)}</span></div>
+              <div style="text-align:right"><div style="font-family:'JetBrains Mono',monospace;font-size:.82rem;font-weight:600;color:var(--gold)">${UGX(l.stake)}</div><div style="font-size:.65rem;color:var(--muted)">on ${esc(l.book)}</div></div>
+            </div>
+          </div>`).join('')}
+        <div style="margin-top:8px;font-size:.7rem;color:var(--fg-dim);line-height:1.5">
+          <strong style="color:var(--fg)">Formula:</strong> Σ(1/best_odds) = ${(a.legs.reduce((s,l)=>s+1/l.odds,0)).toFixed(4)} &lt; 1.0 →
+          <strong style="color:var(--fg)"> Profit:</strong> ${UGX(a.targetPayout)} − ${UGX(a.totalStaked)} = <strong style="color:var(--accent)">+${UGX(a.guaranteedProfit)}</strong> regardless of outcome
+        </div>
+      </div></div>
+      <div class="bc-exp" onclick="this.closest('.bc').classList.toggle('expanded')"><span>View Stake Distribution</span><i class="fas fa-chevron-down"></i></div>`;
+    frag.appendChild(div);
+  });
+  list.innerHTML='';list.appendChild(frag);
+}
+
+// ---------------- PORTFOLIO ----------------
+function renderPort(){
+  const body=document.getElementById('pBd');
+  const bets=currentResults;
+  if(!bets.length){body.innerHTML='<div class="port-empty"><i class="fas fa-wallet"></i>Run a scan first.</div>';return;}
+  const bankroll=parseFloat(document.getElementById('bInput').value)||1000000;
+  const totalStake=bets.reduce((s,b)=>s+b.ks,0);
+  const totalReturn=bets.reduce((s,b)=>s+b.ret,0);
+  const totalProfit=totalReturn-totalStake;
+  const avgEV=bets.reduce((s,b)=>s+b.evPct,0)/bets.length;
+  const roi=totalStake>0?(totalProfit/totalStake)*100:0;
+  const expProfit=bets.reduce((s,b)=>s+b.ks*b.evPct/100,0);
+  const sportStakes={};
+  bets.forEach(b=>{sportStakes[b.sport]=(sportStakes[b.sport]||0)+b.ks;});
+  const sCols={soccer:'#4caf50',basketball:'#ff9800',tennis:'#00e5ff',hockey:'#64b5f6',mma:'#ff5252',baseball:'#ffd740',cricket:'#ab47bc',golf:'#00e676',boxing:'#ef5350',rugby:'#ffa726',american_football:'#66bb6a'};
+  body.innerHTML=`
+    <div class="pt"><div class="pt-l">True Expected Profit</div><div class="pt-v">${UGX(expProfit)}</div><div class="pt-s">Probability-weighted across ${bets.length} bets</div></div>
+    <div class="pg">
+      <div class="ps"><div class="ps-l">Total Stake</div><div class="ps-v">${UGX(totalStake)}</div><div class="ps-s">${(totalStake/bankroll*100).toFixed(1)}% of bankroll</div></div>
+      <div class="ps"><div class="ps-l">All-Win Return</div><div class="ps-v" style="color:var(--accent)">${UGX(totalReturn)}</div><div class="ps-s">Best-case only</div></div>
+      <div class="ps"><div class="ps-l">All-Win ROI</div><div class="ps-v" style="color:var(--gold)">${roi.toFixed(1)}%</div><div class="ps-s">Best-case only</div></div>
+      <div class="ps"><div class="ps-l">Avg EV</div><div class="ps-v" style="color:var(--cyan)">+${avgEV.toFixed(2)}%</div><div class="ps-s">Per bet</div></div>
+    </div>
+    <div class="pbi-t"><i class="fas fa-chart-bar"></i> Allocation by Sport</div>
+    <div class="bd-bar">${Object.entries(sportStakes).map(([sp,amt])=>{const pct=totalStake>0?(amt/totalStake*100):0;return`<div class="bd-seg" style="width:${Math.max(pct,1)}%;background:${sCols[sp]||'var(--accent)'}" title="${esc(sp)}: ${UGX(amt)}">${pct>8?esc(sp.slice(0,4)):''}</div>`;}).join('')}</div>
+    <div style="margin-top:1rem">
+      <div class="pbi-t"><i class="fas fa-list-ol"></i> Breakdown (${bets.length} picks)</div>
+      ${bets.map((b,i)=>`
+        <div class="pbi">
+          <div class="pbi-top"><div class="pbi-pick">${i+1}. ${esc(b.pick)}</div><div class="pbi-odds">${b.odds.toFixed(2)}</div></div>
+          <div class="pbi-match">${esc(b.team1)} vs ${esc(b.team2)} · ${esc(b.sport)} · via ${esc(b.provider||'—')}${b.camoApplied?' <i class="fas fa-ghost" style="color:var(--cyan);font-size:.6rem"></i>':''}</div>
+          <div class="pbi-r"><span class="pbi-l">Stake</span><span class="pbi-v">${UGX(b.ks)}</span></div>
+          <div class="pbi-r"><span class="pbi-l">Return if Win</span><span class="pbi-v">${UGX(b.ret)}</span></div>
+          <div class="pbi-r"><span class="pbi-l">Expected Value</span><span class="pbi-v pbi-profit">+${UGX(b.ks*b.evPct/100)}</span></div>
+        </div>`).join('')}
+    </div>
+    <div style="margin-top:.8rem;padding:.7rem;background:var(--bg);border-radius:var(--radius-sm);font-size:.7rem;color:var(--fg-dim);line-height:1.5">
+      <strong style="color:var(--fg)">Note:</strong> Expected Value is the honest long-run number. All-win figures assume every bet hits — plan around EV.
+    </div>`;
+}
+
+// ---------------- SUMMARY & HEADER ----------------
+function updateSum(r,total,src,provider){
+  const row=document.getElementById('sumRow');if(!r.length){row.style.display='none';return;}row.style.display='grid';
+  const be=r.reduce((a,b)=>a.edge>b.edge?a:b);document.getElementById('sBE').textContent=`+${be.edge.toFixed(1)}%`;document.getElementById('sBES').textContent=`${be.team1} vs ${be.team2}`;
+  const he=r.reduce((a,b)=>a.evPct>b.evPct?a:b);document.getElementById('sHE').textContent=`+${he.evPct.toFixed(2)}%`;document.getElementById('sHES').textContent=he.pick;
+  const ks=r.reduce((a,b)=>a.ks>b.ks?a:b);document.getElementById('sKS').textContent=UGX(ks.ks);document.getElementById('sKSS').textContent=`${(ks.kellyPct*100).toFixed(2)}% (capped)`;
+  document.getElementById('sMA').textContent=total.toString();document.getElementById('sMAS').textContent='events analyzed';
+  document.getElementById('sDS').textContent=src==='Live API'?'LIVE':'SIM';document.getElementById('sDS').style.color=src==='Live API'?'var(--accent)':'var(--orange)';document.getElementById('sDSS').textContent=provider;
+}
+function updateHdr(r,total,src,provider){
+  document.getElementById('hS').textContent=total.toLocaleString();document.getElementById('hE').textContent=r.length;
+  document.getElementById('hA').textContent=r.length?`+${(r.reduce((s,x)=>s+x.evPct,0)/r.length).toFixed(1)}%`:'0%';
+  document.getElementById('hSrc').textContent=src==='Live API'?provider.slice(0,8).toUpperCase():'SIM';
+  document.getElementById('hSrc').style.color=src==='Live API'?'var(--accent)':'var(--orange)';
+}
+
+// ---------------- PARTICLES ----------------
+(function(){const c=document.createElement('canvas');c.style.cssText='position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:.25';document.body.prepend(c);const ctx=c.getContext('2d');let w,h,ps=[];function resize(){w=c.width=innerWidth;h=c.height=innerHeight;}resize();window.addEventListener('resize',resize);for(let i=0;i<25;i++)ps.push({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1+.3,vx:(Math.random()-.5)*.15,vy:(Math.random()-.5)*.15,a:Math.random()*.3+.05});function draw(){ctx.clearRect(0,0,w,h);ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;if(p.x<0)p.x=w;if(p.x>w)p.x=0;if(p.y<0)p.y=h;if(p.y>h)p.y=0;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle=`rgba(0,230,118,${p.a})`;ctx.fill();});requestAnimationFrame(draw);}if(!window.matchMedia('(prefers-reduced-motion:reduce)').matches)draw();})();
+</script>
+</body>
+</html>
